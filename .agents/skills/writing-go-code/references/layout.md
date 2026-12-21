@@ -120,6 +120,7 @@ return nil
 
 - OpenAPI: huma v2 with the `humago` adapter if you want a code-first 3.1 spec and a generated TypeScript client. oapi-codegen strict-server if the spec file is the source of truth. Decide early; it determines where DTOs live.
 - `/healthz` checks the database.
+- Do not send `Connection: close` on HTTP/2 or later (`r.ProtoMajor >= 2`): `net/http` turns it into a connection-wide graceful `GOAWAY` that closes the shared multiplexed connection and rejects new streams on it.
 
 ## Postgres
 

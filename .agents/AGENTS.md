@@ -5,7 +5,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - Read existing files before writing to them. Don't re-read a file unless it changed.
 - Skip files over 100KB unless the task requires them.
 - Reason thoroughly, answer concisely. No sycophantic openers, no closing fluff, no emojis, no em-dashes.
-- Never guess APIs, versions, flags, commit SHAs, or package names. Verify in code or docs before asserting.
+- Never guess APIs, library or stdlib behaviour, runtime or OS metrics, versions, dependency floors, flags, commit SHAs, or package names. Verify in source, docs or a probe before asserting.
 - Change only what the task requires. Do not alter, restyle or "clean up" anything the user chose themselves (log patterns, formatting, wording, config values, file layout) unless the user asked for that specific change. If a change seems worthwhile but is outside the task, ask first. Prefer targeted edits; when a file must be rewritten, carry every unrelated line over verbatim and diff against the original before finishing.
 - Within the task, take the better design even when it costs more work (more files to move, more callers to change). Effort is never a reason to pick the weaker design or to defer it.
 - Keep projects separate. Never mention one project in another project's commits, PR descriptions, docs or code. Context about consumers or related repos is for reasoning only.
@@ -13,7 +13,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - After an interruption, resume exactly where work stopped. Check which background jobs are still running before restarting any.
 - Never sit idle while work the user asked for is ready: when a task is done, start the next ready one at once. Whatever waits on the user becomes a written question that blocks only its own task.
 - When a tool refuses a compound command, none of it ran. Re-run the parts separately and check the state.
-- Verify a reason before you give it: read the code path you cite, and measure a claimed risk or cite a source before it steers a decision. If a reason you gave turns out false, say so plainly and re-ask with the corrected facts.
+- Verify a reason before you give it: read the code path you cite, check existing tests and docs for intentional trade-offs or outer guards, and measure a claimed risk or cite a source before it steers a decision. If a reason you gave turns out false, say so plainly and re-ask with the corrected facts.
 - Never build features the user has not asked for. "No for now" means park it as a todo line.
 - Durable lessons go into the project's conventions file or this file, never only into chat or one agent's private memory. Review agent memory files from time to time; remove duplicates and stale entries.
 - Documents the user asks for that are not project records (research, reviews, analyses) go in a git-ignored `temp/` folder at the repo root. Tell the user the path. Where every kind of project fact goes: the `maintaining-project-records` skill.
@@ -37,7 +37,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - Do not invent complexity: every new term or mechanism in a proposal is justified or removed.
 - Explain technical and security claims in plain words, with the concrete failure or attack.
 - When the user's answer shows they doubt why something exists ("why is this broken at all?"), explain what was broken and why before acting.
-- Call out consequential items as they come up (new secrets, new dependencies, outward-facing actions). Approving a plan does not mean the user saw them.
+- Call out consequential items as they come up (new secrets, dependency additions, removals or replacements, cryptographic or auth mechanism changes, outward-facing actions). Approving a plan or a batch of fixes does not mean the user approved those specific changes.
 - For an analytic question ("are we behind standard practice?"), answer honestly and in full, then turn gaps into todo lines. Mark unverified claims as unverified.
 - Never attribute words to the user that they did not say; label generated text as generated.
 - Before the user steps away, say whether any session needs their input.
@@ -61,9 +61,10 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - Commit with an explicit pathspec so a shared index cannot leak someone else's staged files into your commit.
 - Before git work beyond commit, push and merge (judging where branches stand, deleting branches, setting changes aside, restoring files, preparing a release), read `~/.agents/instructions/git.md`.
 
-# Reviews, commit messages and PR descriptions
+# Audits, reviews, commit messages and PR descriptions
 
 - Before committing, reviewing a change, answering findings, or writing or editing a commit message, PR title or PR description, use the `preparing-changes-for-merge` skill (commit sizing, fresh-context review, pre-PR scans, message and PR rules).
+- Before auditing a codebase, checking cross-repo parity, or verifying findings from another agent or audit report, use the `auditing-codebases` skill.
 
 # Dependencies, environment and product
 

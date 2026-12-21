@@ -86,3 +86,4 @@ Open only the one the task touches.
 - `time.After` in a hot loop. Use a reusable `time.NewTimer`.
 - `pkg/` directory, `tools.go` blank-import file, committed `go.work`, local-path `replace`.
 - Matching on JSON error text. `encoding/json` is backed by v2 since 1.27, so error text may differ.
+- Reading `runtime/metrics` `/cpu/classes/total:cpu-seconds` as CPU used: it includes `/cpu/classes/idle:cpu-seconds` and updates at GC cycles, and container CPU use is bounded by `min(quota, GOMAXPROCS)`.

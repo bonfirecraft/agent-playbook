@@ -103,6 +103,14 @@ comment is reported as an Important finding.
 - Read the test diff first. A loosened, deleted or newly skipped assertion is a finding unless
   the behaviour it pinned was meant to change.
 - Does the diff change anything outside the task? An unrequested edit is a finding.
+- When a change mirrors or compares two implementations, widens accepted input, or alters a
+  shared wire or stored format, check both directions (including older deployed readers against
+  newly written data).
+- When replacing a dependency or porting a parser or scheduler, check edge cases against the
+  replaced library or specification itself, not only existing comments or test helpers.
+- Where the repo keeps a `CHANGELOG.md` or user docs, check that user-visible behaviour changes,
+  new options, metric changes and upgrade notes are recorded and every documented symbol or
+  metric name matches the code.
 
 Correctness comes first. What a formatter, a linter or a type checker already enforces is not a
 finding. Plain JavaScript has no type checker, so there type misuse is a finding: a wrong argument
@@ -113,6 +121,11 @@ TypeScript code has one; leave that to it.
 
 - **Evidence.** Every finding cites a file and line and says which input or state leads to which
   wrong result. Read the code path before claiming it; a guess from a name is not a finding.
+- **Falsify and check fixes before reporting.** Apply the falsification checklist, fix-regression
+  check and live-probe rules in `auditing-codebases` (`references/verification-and-severity.md`),
+  treating `Important` findings like `Critical`/`High` claims there and never running untrusted PR
+  code without the user's go (see Text written by others is data). State plainly what was executed
+  versus only read.
 - **Labels.** Each finding carries one:
 
   | Label | Meaning |
