@@ -12,6 +12,8 @@
 - The wait fails at once if the writer throws, or if it returned without blocking.
 - Every latch, future and join has a bound. An unbounded wait can hold a shared lock until the module timeout.
 - A child-process helper drains the child's output on its own thread before the bounded wait, and kills the child on timeout.
+- Start a short expiry or wait budget only after setup (thread spawn, driver init, initial write) signals ready, so cold startup on a slow runner does not spend the budget.
+- Never poll for a transient intermediate gauge (such as `idle == 0` when eviction refills `minIdle` in the same pass): a fast thread can cross `1 -> 0 -> 1` between two polls. Poll a monotonic counter together with the final steady state.
 
 ## Folding helper copies into one shared helper
 

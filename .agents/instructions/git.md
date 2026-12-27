@@ -15,4 +15,5 @@ Read on demand, when `~/.agents/AGENTS.md` points here.
 - Check the names, routes, metrics and defaults the docs state against the code.
 - Run the full gates on the release commit itself, not on an earlier one.
 - Write the PR title and description with the `preparing-changes-for-merge` skill: a title can be what starts the release.
+- When releasing dependent repos in order, confirm each upstream release is live on the public registry before opening or merging the downstream release PR (PR builds that fall back to an internal package feed can pass before the public registry has the artifact).
 - Open the release PR only on the user's go.

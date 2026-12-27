@@ -35,6 +35,7 @@ These rules hold in every language. The stack skills add mechanics only: `writin
 - Services throw typed errors that carry a stable `errorCode`. One global handler maps them to status codes and a generic body. Database errors map in that handler too. Details and the table: `references/errors-and-responses.md`.
 - The client picks its message from `errorCode` (`building-frontends` relies on it), so a code is a contract: never rename or reuse one. Every error carries one. A refusal the UI must word differently gets its own code.
 - Handle each error once: return it or log it, not both. Log where it is finally mapped to a response or exit code.
+- In `finally` and `defer` cleanup paths, release permits, locks, deadlines and streams even if logging, metrics or address lookup in cleanup throws or panics.
 - Resolve identity once per request, then guard per route or group (authenticated, then permission). The server is the security boundary; the client only hides UI.
 - Roles beyond "logged in" use the bitmask model in `references/permissions.md`.
 - Every route declares its required permission as data, and a test walks all registered routes against an expected-permissions table, so a route without auth cannot slip in.

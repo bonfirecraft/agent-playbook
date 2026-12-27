@@ -7,7 +7,8 @@ description: "Guides the steps between a finished change and a merged one: check
 
 **Scope.** What happens to a change between "the code is written" and "it is merged": the
 review, the answers to its findings, the commit messages, and the PR title and description.
-Running the checks themselves is `writing-tests`.
+Running the checks themselves is `writing-tests`. Whole-repo, multi-repo or release-readiness
+audits and verifying existing audit reports are `auditing-codebases`.
 
 ## The order
 

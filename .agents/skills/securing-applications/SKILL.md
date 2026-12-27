@@ -14,7 +14,7 @@ description: "Secures application code on any stack: password hashing, injection
 - CORS: list allowed origins explicitly. Never reflect the request origin when credentials are allowed.
 - XSS: encode output for its context (HTML, attribute, URL, script). Do not insert untrusted data as raw HTML.
 - Secrets come from the environment or a secret store, never from source or images.
-- Where the stack sets no defaults, send `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, a CSP or `frame-ancestors`, and `Referrer-Policy`.
+- Where the stack sets no defaults, send `X-Content-Type-Options: nosniff`, a CSP or `frame-ancestors`, and `Referrer-Policy`. Send `Strict-Transport-Security` only from an HTTPS service that owns the whole hostname (browsers cache HSTS host-wide across every port, and across every subdomain with `includeSubDomains`).
 
 ## Secrets and personal data
 
@@ -35,6 +35,7 @@ description: "Secures application code on any stack: password hashing, injection
 - Errors seen outside the server are minimal and generic. Internals never leak through an error path.
 - Rate-limit keys hold no personal data: the user id when known, else a normalised keyed hash.
 - Keep rate limits in the application, not a gateway: the app knows the user id and route tier, a gateway sees only IPs. Use a lower tier for unauthenticated routes. Count before any database read where cheap.
+- Any gate that runs before the router (auth, rate limit, body-size cap, timeout tier) must normalise and percent-decode the request path the same way the router does, so an encoded path such as `/%73ession` cannot skip a gate written for `/session`.
 - Wrap every dependency call in a short timeout and a circuit breaker. This is resilience, kept here because a hung dependency is also a denial-of-service path. Default: after 2 to 3 failures, skip for 10 to 15 seconds, then probe (use the project's numbers if set).
 
 ## Refusals
