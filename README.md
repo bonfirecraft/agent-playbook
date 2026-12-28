@@ -66,6 +66,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
+| `using-browsers` | Which browser an agent uses: Blood Browser for screenshots, reading pages, PDFs and other browser work, Playwright with Chromium for testing only |
 | `writing-code-comments` | Whether a comment is needed, where it goes and how to word it |
 | `writing-database-code` | PostgreSQL and Drizzle: schema, status columns, unique indexes, idempotent writes, transactions, migrations, mappers |
 | `writing-go-code` | Go: errors, context, concurrency, slog, testing, layout, cobra, net/http, pgx and sqlc, GoReleaser |

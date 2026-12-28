@@ -71,6 +71,8 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - Latest stable versions only, verified against the package registry (not search results, which can be stale), pinned exactly. Record any exception and its reason.
 - When a check finds a version behind the latest stable, recommend the update and ask only for the go the update needs. An exception is for a version that cannot be used, never a way to ship as is.
 - Test only on the latest stable version of every library, database and server the project supports. An older version counts as supported without a test run of its own when every feature the code uses exists and works the same there; the docs then say "tested on X, works on Y and later".
+- Use Bun for all JavaScript and TypeScript work: `bun`, `bunx`, `bun add`. The only exception, and a rare one, is a program that does not work on Bun or does not support it: try Bun first, and only when that fails use Node or npm for that program alone, and say what failed.
+- Whenever a task needs a browser, read the `using-browsers` skill first: Blood Browser for all work except testing, normal Playwright with Chromium for testing. A reported bug that does not show in Blood Browser is tried in the user's own browser before saying it cannot be reproduced.
 - Open-source dependencies only, licence checked. Every new dependency needs the user's approval; first check whether the standard library or an existing dependency already does the job.
 - No hosted CI: every quality gate runs locally. How to run gates and read their results: the `writing-tests` skill.
 - Before setting up, resetting or building dev resources (databases, containers, images, tools, host ports), read `~/.agents/instructions/environment.md`.
