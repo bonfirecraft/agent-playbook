@@ -4,11 +4,20 @@ Two builds in one checkout clobber each other (a false red), and several test ru
 worktrees can exhaust memory.
 
 ## Lock
-Every run that executes tests takes one machine-wide lock: an exclusive lock on one agreed file.
-Compile-only runs need none. Nothing the run starts may inherit the lock: a build daemon that
-outlives the run keeps it, and every later run waits.
+What matters is the result: runs that execute tests take turns on the machine. Compile-only runs
+need no turn. How the turn is taken is open. Use the best way available: what the project already
+uses, a lock the build tool, test runner or task board provides, or something better that turns up
+later. Whatever is used:
 
-| System | How to take the lock |
+- every session on the machine uses the same one, or two runs do not see each other; write the
+  choice in the project's `.agents/AGENTS.md`
+- it frees itself when the run ends or crashes
+- nothing the run starts keeps it: a build daemon that outlives the run would hold it, and every
+  later run waits
+
+With nothing better at hand, an exclusive lock on one agreed file is one way that works:
+
+| System | One way to take the lock |
 |---|---|
 | Linux, WSL | `flock -o <file> <command>` |
 | macOS (no `flock` command) | the Python wrapper below |
