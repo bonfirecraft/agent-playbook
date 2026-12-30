@@ -29,7 +29,7 @@ description: "Sets test discipline: scope, the unit, integration and end-to-end 
 - A slow unit test is a finding: put the slow part (I/O, sleeps, the wall clock) behind a fake, or move the test to the integration level.
 - Static checks (formatter, linter, type checker) are faster than any test level: run them after each edit.
 - A browser check of the UI is end-to-end work and runs only when asked, with one exception: after fixing a reported UI bug, verify that bug's flow alone in the browser. Run it on a helper in the background, so no other work waits on it.
-- Browser tests and checks run on normal Playwright with its Chromium, never on the browser used for other work. A bug that shows only in the user's own browser is checked there (`using-browsers`).
+- A project's browser tests run on Playwright with its Chromium. Which browser a quick flow check or a visual check uses: `using-browsers`. A bug that shows only in the user's own browser is checked there.
 - A failing assertion is fixed at its cause. Never loosen, delete or skip it to get a green run; change it only when the behaviour it pins is meant to change.
 
 ## Fakes and fixtures

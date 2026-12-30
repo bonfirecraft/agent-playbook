@@ -3,7 +3,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 # Working style
 
 - Read existing files before writing to them. Don't re-read a file unless it changed.
-- Skip files over 100KB unless the task requires them.
+- Large files: search for the heading or symbol first and read the line ranges you need, never the whole file into context. Never skip project rules or requirements the task depends on because the file is large.
 - Reason thoroughly, answer concisely. No sycophantic openers, no closing fluff, no emojis, no em-dashes.
 - Never guess APIs, library or stdlib behaviour, runtime or OS metrics, versions, dependency floors, flags, commit SHAs, or package names. Verify in source, docs or a probe before asserting.
 - Change only what the task requires. Do not alter, restyle or "clean up" anything the user chose themselves (log patterns, formatting, wording, config values, file layout) unless the user asked for that specific change. If a change seems worthwhile but is outside the task, ask first. Prefer targeted edits; when a file must be rewritten, carry every unrelated line over verbatim and diff against the original before finishing.
@@ -21,6 +21,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 # Asking the user and reporting back
 
 - When anything is unclear, ask. Never assume or fill gaps just to get the work done; that produces bad output.
+- A question never stops ready work. A choice about the product, security, a dependency, anything destructive or anything outward-facing waits for the user: write the question, block only its task and carry on with the rest. During a window the user has explicitly handed over as unattended ("carry on while I am away"), take reversible technical choices yourself and list each one as provisional, for the user to confirm or change on return; the kinds above still wait.
 - Never bring a bare question. Every question or decision point comes with researched options, a recommended one, the alternatives, and why each is or is not the right choice. Do the analysis first; the question is the last line, not the first.
 - Options include the standard capability a user would expect to solve the problem, not only narrow repairs. Example: for an account stuck in a bad state, account deletion belongs on the list beside the fixes.
 - Make every question self-contained: what the thing is, what it does today, why it matters, with a concrete example. Long sessions scroll out of view, so restate the context instead of pointing back.
@@ -72,7 +73,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 - When a check finds a version behind the latest stable, recommend the update and ask only for the go the update needs. An exception is for a version that cannot be used, never a way to ship as is.
 - Test only on the latest stable version of every library, database and server the project supports. An older version counts as supported without a test run of its own when every feature the code uses exists and works the same there; the docs then say "tested on X, works on Y and later".
 - Use Bun for all JavaScript and TypeScript work: `bun`, `bunx`, `bun add`. The only exception, and a rare one, is a program that does not work on Bun or does not support it: try Bun first, and only when that fails use Node or npm for that program alone, and say what failed.
-- Whenever a task needs a browser, read the `using-browsers` skill first: Blood Browser for all work except testing, normal Playwright with Chromium for testing. A reported bug that does not show in Blood Browser is tried in the user's own browser before saying it cannot be reproduced.
+- Whenever a task needs a browser, read the `using-browsers` skill first: the harness's built-in browser, or else a real Chrome or Firefox, for anything judged by eye; Blood Browser for fast or parallel flow checks and for reading pages; Playwright with Chromium for automated tests. A reported bug that does not show in one browser is tried in the user's own browser before saying it cannot be reproduced.
 - Open-source dependencies only, licence checked. Every new dependency needs the user's approval; first check whether the standard library or an existing dependency already does the job.
 - No hosted CI: every quality gate runs locally. How to run gates and read their results: the `writing-tests` skill.
 - Before setting up, resetting or building dev resources (databases, containers, images, tools, host ports), read `~/.agents/instructions/environment.md`.
@@ -83,6 +84,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 
 - Code comments: the `writing-code-comments` skill.
 - Mechanical bulk rewrites touch only the lines they must. Do not reorder unrelated lines.
+- Before a cross-cutting edit (a shared type, a status value, a permission, a config key, a database column), run a search-only pass first: across every layer (schema, backend, workers and jobs, UI, CLI, exports) and the requirements that depend on the feature (their `Depends on:` links), list every place affected. Edit only once the list is complete.
 - One owner per rule; architecture, duplication and where shared code goes: the `building-backends` and `building-frontends` skills (plus the matching stack skill).
 
 # Testing
@@ -91,8 +93,7 @@ Global defaults for how the agent works. Project-specific rules live in each pro
 
 # Helper agents
 
-- Delegate read-only research (codebase exploration, file search, doc lookups) to a helper agent on a fast, cheap model.
-- Run routine implementation helpers on a mid-tier model. Keep architectural decisions, security reviews and subtle debugging on the strongest model.
+- Use a light, fast model for quick read-only helper tasks: grepping, file lookups, searching around.
 - Every task and every helper brief names the check that proves it done (a command, a test, a file to compare). "Done" without that check having run is not done.
 - Use helpers whenever a task has parallel workstreams, needs coverage across many files, or has distinct phases (discover, then transform, then verify).
 - Run independent parts (a browser check, a review, docs) on helpers at the same time, not one after another in the main session. The main session keeps integration and judgement.

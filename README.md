@@ -66,7 +66,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
-| `using-browsers` | Which browser an agent uses: Blood Browser for screenshots, reading pages, PDFs and other browser work, Playwright with Chromium for testing only |
+| `using-browsers` | Which browser an agent uses: the built-in one or a real Chrome or Firefox for how a page looks, Blood Browser for fast and parallel flow checks and for reading pages, Playwright with Chromium for automated tests |
 | `writing-code-comments` | Whether a comment is needed, where it goes and how to word it |
 | `writing-database-code` | PostgreSQL and Drizzle: schema, status columns, unique indexes, idempotent writes, transactions, migrations, mappers |
 | `writing-go-code` | Go: errors, context, concurrency, slog, testing, layout, cobra, net/http, pgx and sqlc, GoReleaser |
@@ -104,7 +104,7 @@ Most agents do not read `~/.agents/AGENTS.md` automatically, so point each agent
 |---|---|---|
 | Claude Code | `~/.claude/CLAUDE.md` | Add a line containing `@~/.agents/AGENTS.md` |
 | Codex | `~/.codex/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.codex/AGENTS.md` |
-| Antigravity (App and CLI) | `~/.gemini/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/AGENTS.md` (put Antigravity-only notes in `~/.gemini/config/GEMINI.md`) |
+| Antigravity (App and CLI) | `~/.gemini/config/AGENTS.md` or `~/.gemini/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/config/AGENTS.md` (Antigravity reads both locations and combines every rules file it finds, so link one; put Antigravity-only notes in `~/.gemini/config/GEMINI.md`) |
 | Gemini CLI | `~/.gemini/GEMINI.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/GEMINI.md` (or add `@~/.agents/AGENTS.md`) |
 | OpenCode | `~/.config/opencode/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.config/opencode/AGENTS.md` |
 
