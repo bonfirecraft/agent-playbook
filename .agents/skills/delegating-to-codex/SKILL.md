@@ -1,6 +1,6 @@
 ---
 name: delegating-to-codex
-description: 'For coding agents other than Codex. Delegate work to OpenAI Codex CLI: implementation workers (gpt-6.2-sol, high effort) in parallel git worktrees when the work splits, then review, integrate and verify the result; reviews and brainstorms (gpt-6.2-astra, high effort) read-only against the repo. Use only when the user explicitly asks in chat to use Codex, e.g. "use codex for X" or "have codex do X". Never on your own initiative.'
+description: 'For coding agents other than Codex. Delegate work to OpenAI Codex CLI: implementation workers (gpt-6.2-sol, high effort) in parallel git worktrees when the work splits, then review, integrate and verify the result; reviews and brainstorms (gpt-6.3-astra, high effort) read-only against the repo. Use only when the user explicitly asks in chat to use Codex, e.g. "use codex for X" or "have codex do X". Never on your own initiative.'
 compatibility: Not for Codex itself; disable it there with a [[skills.config]] entry (enabled = false) in ~/.codex/config.toml. Needs a shell, git, jq and a logged-in Codex CLI. Sends repository content to OpenAI.
 metadata:
   verified-with: "codex-cli 0.166.0, git 2.52.0"
@@ -21,13 +21,13 @@ You orchestrate; Codex workers write the code. You keep the decisions, the revie
 
 | Task | Model | Effort | Sandbox |
 | --- | --- | --- | --- |
-| Review, brainstorm, any run that changes no file | `gpt-6.2-astra` | high | `read-only` |
+| Review, brainstorm, any run that changes no file | `gpt-6.3-astra` | high | `read-only` |
 | Implementation worker | `gpt-6.2-sol` | high | `workspace-write` in its worktree |
 
 A review or brainstorm needs no worktree and no clean tree. Set `R` and `W` as in Step 2, write the brief to `$W/runs/<slug>/brief.md` (what to read, the question, the shape of the answer) and run it against the repo:
 
 ```bash
-( codex exec -C "$R" -m gpt-6.2-astra -c 'model_reasoning_effort="high"' -s read-only \
+( codex exec -C "$R" -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -s read-only \
     --json -o "$W/runs/<slug>/last.md" - < "$W/runs/<slug>/brief.md" \
     > "$W/runs/<slug>/events.jsonl" 2> "$W/runs/<slug>/stderr.log"
   echo $? > "$W/runs/<slug>/exit" ) &
