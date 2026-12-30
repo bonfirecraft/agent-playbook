@@ -8,7 +8,7 @@ Read on demand, when `~/.agents/AGENTS.md` points here.
 
   | System | Listening ports | The user's services |
   |---|---|---|
-  | Linux | `ss -ltn` | `systemctl --user list-units --type=service --all` |
+  | Linux | `ss -ltn` | `systemctl list-unit-files --type=service`, once as is and once with `--user` |
   | macOS | `lsof -nP -iTCP -sTCP:LISTEN` | `launchctl list` |
   | Windows | `Get-NetTCPConnection -State Listen` (or `netstat -ano`) | `Get-Service` |
 

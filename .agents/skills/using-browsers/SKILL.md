@@ -103,7 +103,7 @@ Keep the listener on loopback, because any local program can drive it, and stop 
 1. A bug in how something looks goes straight to step 2. A bug in what something does can be tried in Blood Browser first, with the user's URL and steps.
 2. Try the same steps, window size and theme in the browser the user is using. If they did not say which, use the installed Chrome and name that assumption. A bug that did not show in Blood Browser may still show here.
 3. Only when it does not show there either, tell the user what you tried (browser, version, size, steps) and ask for what is missing: their browser and version, extensions, whether they were signed in, a screenshot. Never answer "cannot reproduce" from Blood Browser alone.
-4. After the fix, check it in the user's browser when the bug showed only there, otherwise in Playwright's Chromium.
+4. After the fix, check it in the browser where the bug showed.
 
 ## Check the result
 

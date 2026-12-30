@@ -116,7 +116,8 @@ test("links are found with titles, as definitions and from the repo root", () =>
     ".agents/references/queue.md",
     [
       "[a](gone-1.md 'title') [b](gone-2.md (title)) [c](/docs/gone-3.md) [d](/login)",
-      "[e]: gone-4.md",
+      "[e]: gone-4.md \"title\"",
+      "[Decision]: use Postgres 18",
     ].join("\n"),
   );
   expect(messages()).toEqual([
@@ -162,9 +163,29 @@ test("the command says what it checked, and fails when there was nothing to chec
     out: "records ok (2 files in .agents, 2 in docs/requirements)\n",
   });
   expect(run(root, "docs/specs").code).toBe(2);
+  expect(run(root, ".").code).toBe(2);
+  expect(run(root, "").code).toBe(2);
   rmSync(join(root, ".agents"), { recursive: true });
   rmSync(join(root, "docs"), { recursive: true });
   expect(run(root).code).toBe(2);
+});
+
+test("the command prints each problem and exits 1", () => {
+  write(".agents/todo.md", "[a](gone.md)\n");
+  expect(run(root)).toEqual({
+    code: 1,
+    out:
+      ".agents/todo.md:1: link to a missing file: gone.md\n" +
+      "1 problem in the records (3 files in .agents, 2 in docs/requirements)\n",
+  });
+});
+
+test("the command exits 2 when it cannot read the records", () => {
+  rmSync(join(root, "docs/requirements"), { recursive: true });
+  write("docs/requirements", "a file, not a folder");
+  const { code, out } = run(root);
+  expect(code).toBe(2);
+  expect(out).toStartWith("the check could not finish:");
 });
 
 test("a big handoff gets a note to look for stale entries, and still passes", () => {

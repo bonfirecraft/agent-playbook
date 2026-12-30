@@ -18,7 +18,7 @@ const HANDOFF = ".agents/handoff.md";
 // A project whose handoff is still bigger after that look raises it in its conventions file.
 const HANDOFF_REVIEW_KB = 20;
 const CONVENTIONS = ".agents/AGENTS.md";
-const REVIEW_SIZE_LINE = /^\s*(?:[-*]\s+)?Handoff review size:\s*(\d+)\s*KB\b/im;
+const REVIEW_SIZE_LINE = /^\s*(?:[-*]\s+)?`?Handoff review size:\s*(\d+)\s*KB\b/im;
 
 // Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [
@@ -101,7 +101,8 @@ function parse(text: string): Doc {
 const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
 const INLINE_LINK =
   /\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
-const LINK_DEFINITION = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^>]*>|\S+)/g;
+const LINK_DEFINITION =
+  /^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^>]*>|\S+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*$/g;
 
 // Link targets on one line, inline or as a "[name]: target" definition, outside code spans.
 function linksIn(line: string): string[] {
@@ -216,11 +217,11 @@ function main(root: string, folder?: string): number {
     console.error(`not a directory: ${root}`);
     return 2;
   }
-  if (folder !== undefined && !isDirectory(join(root, folder))) {
-    console.error(`no such requirements folder in ${root}: ${folder}`);
+  const where = posix.normalize(toPosix(folder ?? REQUIREMENTS)).replace(/\/$/, "");
+  if (folder !== undefined && (where === "." || !isDirectory(join(root, where)))) {
+    console.error(`not a requirements folder inside ${root}: "${folder}"`);
     return 2;
   }
-  const where = folder === undefined ? REQUIREMENTS : posix.normalize(toPosix(folder)).replace(/\/$/, "");
   const { problems, records, requirements } = checkRecords(root, where);
   if (records + requirements === 0) {
     console.error(`no project records found in ${root}`);
