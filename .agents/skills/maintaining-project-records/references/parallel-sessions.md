@@ -55,9 +55,9 @@ sessions in this repo, never sessions from other projects.
   or its edits are serialised. Never edit sources while a test run on them is still compiling.
 
 ## Merging
-How to commit, merge and push is not restated here: the Git section of `~/.agents/AGENTS.md`
-(explicit pathspec, normal merge commits, what needs the user's go) and
-`~/.agents/instructions/git.md` (where branches stand, deleting them). This page adds only what
+How to commit, merge and push is in the Git section of `~/.agents/AGENTS.md` (explicit pathspec,
+normal merge commits, what needs the user's go) and in `~/.agents/instructions/git.md` (where
+branches stand, deleting them). This page adds only what
 parallel streams need on top.
 
 - Before a stream's branch merges, the stream merges the latest integration branch into itself
@@ -73,7 +73,8 @@ parallel streams need on top.
   branch ready.
 - The feature index (`docs/requirements/README.md`) is the exception. Every stream adding a row
   to that one table conflicts with the others at each merge. A stream leaves the index alone and
-  lists its rows (added, changed, removed) in its ready report. After the round merges, one
+  lists its rows (added, changed, removed) in its ready report; those are the only findings of the
+  records check it may leave open. After the round merges, one
   worker the lead names writes all of the round's rows in one commit, and the records check
   (`scripts/check-records.ts`) confirms no feature is left without a row.
 - Read helper reports for admitted duplication: a helper kept out of another group's files copies

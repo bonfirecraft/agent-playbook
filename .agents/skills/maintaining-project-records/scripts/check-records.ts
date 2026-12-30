@@ -1,15 +1,17 @@
 #!/usr/bin/env bun
-// Checks a repo's project records. Usage: bun check-records.ts [repo root]
+// Checks a repo's project records.
+// Usage: bun check-records.ts [repo root] [requirements folder, default docs/requirements]
 // Exit 0: nothing found. Exit 1: problems, one per line as "path:line: message".
+// Exit 2: the check could not run (wrong folder, no records there, an unreadable file).
+// Not understood: headings underlined with === or ---, and HTML entities in headings.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize, relative, sep } from "node:path";
+import { dirname, join, normalize, posix, relative, sep } from "node:path";
 
 export type Problem = { file: string; line: number; message: string };
 
 const KB = 1024;
 const REQUIREMENTS = "docs/requirements";
-const INDEX = `${REQUIREMENTS}/README.md`;
 
 // The limits stated in SKILL.md, "Size limits".
 type Limit = { file: string; lines?: number; bytes: number };
@@ -19,7 +21,7 @@ const LIMITS: Limit[] = [
 ];
 const REQUIREMENTS_BYTES = 50 * KB;
 
-// Files whose links are checked, besides everything under docs/requirements.
+// Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [
   ".agents/AGENTS.md",
   ".agents/handoff.md",
@@ -43,12 +45,19 @@ function markdownFiles(dir: string): string[] {
   return found.sort();
 }
 
+const withoutMarkup = (text: string) =>
+  text
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/(?<![\p{L}\p{N}_])_(.+?)_(?![\p{L}\p{N}_])/gu, "$1");
+
 // The anchor GitHub gives a heading: lower case, punctuation dropped, spaces to hyphens.
 export function anchorOf(heading: string): string {
   return heading
     .replace(/\s+#+\s*$/, "")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[`*]/g, "")
+    .split(/(`[^`]*`)/)
+    .map((part, i) => (i % 2 === 1 ? part : withoutMarkup(part)))
+    .join("")
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\p{M}_\- ]/gu, "")
@@ -56,7 +65,7 @@ export function anchorOf(heading: string): string {
 }
 
 function parse(text: string): Doc {
-  const lines = text.split(/\r?\n/);
+  const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
   const code: boolean[] = [];
   const headings: Heading[] = [];
   const anchors = new Set<string>();
@@ -64,19 +73,18 @@ function parse(text: string): Doc {
   let fence: string | null = null;
 
   lines.forEach((line, i) => {
-    const mark = line.match(/^\s{0,3}(`{3,}|~{3,})/);
-    if (mark) {
-      if (fence === null) fence = mark[1][0];
-      else if (mark[1][0] === fence) fence = null;
-      code[i] = true;
-      return;
-    }
-    code[i] = fence !== null;
+    // Any indentation: a fence inside a list item is indented with it.
+    const mark = line.match(/^\s*(`{3,}(?!.*`)|~{3,})(.*)$/);
+    code[i] = fence !== null || mark !== null;
+    if (mark && fence === null) fence = mark[1];
+    else if (mark && fence !== null && mark[1].startsWith(fence) && mark[2].trim() === "") fence = null;
     if (code[i]) return;
 
-    for (const id of line.matchAll(/<a\s+(?:id|name)="([^"]+)"/g)) anchors.add(id[1]);
+    for (const id of line.matchAll(/<[a-z][a-z0-9]*\s[^>]*?\b(?:id|name)=(?:"([^"]+)"|'([^']+)')/gi)) {
+      anchors.add(id[1] ?? id[2]);
+    }
 
-    const heading = line.match(/^#{1,6}\s+(.+)$/);
+    const heading = line.match(/^ {0,3}#{1,6}\s+(.+)$/);
     if (heading) {
       const base = anchorOf(heading[1]);
       const count = seen.get(base) ?? 0;
@@ -91,14 +99,17 @@ function parse(text: string): Doc {
   return { lines, code, headings, anchors };
 }
 
-// Inline links on one line, with text inside `code spans` blanked out first.
+const CODE_SPAN = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const INLINE_LINK =
+  /\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()\s]*\))+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
+const LINK_DEFINITION = /^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^>]*>|\S+)/g;
+
+// Link targets on one line, inline or as a "[name]: target" definition, outside code spans.
 function linksIn(line: string): string[] {
-  const visible = line.replace(/`[^`]*`/g, (span) => " ".repeat(span.length));
-  const targets: string[] = [];
-  for (const match of visible.matchAll(/\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)/g)) {
-    targets.push(match[1].replace(/^<|>$/g, ""));
-  }
-  return targets;
+  const visible = line.replace(CODE_SPAN, (span) => " ".repeat(span.length));
+  return [...visible.matchAll(INLINE_LINK), ...visible.matchAll(LINK_DEFINITION)].map((match) =>
+    match[1].replace(/^<|>$/g, ""),
+  );
 }
 
 function decode(part: string): string {
@@ -109,7 +120,10 @@ function decode(part: string): string {
   }
 }
 
-export function checkRecords(root: string): Problem[] {
+export type Report = { problems: Problem[]; records: number; requirements: number };
+
+export function checkRecords(root: string, folder = REQUIREMENTS): Report {
+  const index = `${folder}/README.md`;
   const problems: Problem[] = [];
   const docs = new Map<string, Doc>();
   const load = (rel: string): Doc | null => {
@@ -121,22 +135,26 @@ export function checkRecords(root: string): Problem[] {
     return docs.get(rel)!;
   };
 
-  const requirements = markdownFiles(join(root, REQUIREMENTS)).map((path) =>
-    toPosix(relative(root, path)),
+  const markdownIn = (dir: string) =>
+    markdownFiles(join(root, dir))
+      .map((path) => toPosix(relative(root, path)))
+      .filter((rel) => load(rel) !== null);
+  const requirements = markdownIn(folder);
+  const records = [...RECORD_FILES, ...markdownIn(".agents/references")].filter(
+    (rel) => load(rel) !== null,
   );
 
-  // 1. Size limits.
   const sized: Limit[] = [
     ...LIMITS,
     ...requirements
-      .filter((rel) => rel !== INDEX)
+      .filter((rel) => rel !== index)
       .map((file) => ({ file, bytes: REQUIREMENTS_BYTES })),
   ];
   for (const limit of sized) {
-    const path = join(root, limit.file);
-    if (!existsSync(path)) continue;
-    const bytes = statSync(path).size;
-    const lineCount = load(limit.file)!.lines.length;
+    const doc = load(limit.file);
+    if (!doc) continue;
+    const bytes = statSync(join(root, limit.file)).size;
+    const lineCount = doc.lines.length;
     if (bytes > limit.bytes) {
       problems.push({
         file: limit.file,
@@ -152,69 +170,90 @@ export function checkRecords(root: string): Problem[] {
     }
   }
 
-  // 2. Links resolve: the target exists, and so does the heading a #fragment names.
   const indexed = new Set<string>();
-  for (const rel of [...requirements, ...RECORD_FILES]) {
-    const doc = load(rel);
-    if (!doc) continue;
+  for (const rel of [...requirements, ...records]) {
+    const doc = load(rel)!;
     doc.lines.forEach((line, i) => {
       if (doc.code[i]) return;
       for (const target of linksIn(line)) {
-        if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("/")) continue;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//")) continue;
         const hash = target.indexOf("#");
-        const pathPart = decode(hash < 0 ? target : target.slice(0, hash));
+        const pathPart = decode((hash < 0 ? target : target.slice(0, hash)).replace(/\?.*$/, ""));
         const fragment = hash < 0 ? "" : decode(target.slice(hash + 1));
-        const targetRel = pathPart === "" ? rel : toPosix(normalize(join(dirname(rel), pathPart)));
+        const fromRoot = pathPart.startsWith("/");
+        // A path from the root that is not a document can be an address in the app.
+        if (fromRoot && !pathPart.endsWith(".md")) continue;
+        const targetRel =
+          pathPart === "" ? rel : toPosix(normalize(join(fromRoot ? "." : dirname(rel), pathPart)));
         if (targetRel.startsWith("..")) continue;
         if (!existsSync(join(root, targetRel))) {
           problems.push({ file: rel, line: i + 1, message: `link to a missing file: ${target}` });
           continue;
         }
-        if (fragment === "" || !targetRel.endsWith(".md")) continue;
-        if (!load(targetRel)!.anchors.has(fragment)) {
+        const targetDoc = targetRel.endsWith(".md") ? load(targetRel) : null;
+        if (fragment === "" || !targetDoc) continue;
+        if (!targetDoc.anchors.has(fragment)) {
           problems.push({ file: rel, line: i + 1, message: `link to a missing heading: ${target}` });
-        } else if (rel === INDEX) {
+        } else if (rel === index) {
           indexed.add(`${targetRel}#${fragment}`);
         }
       }
     });
   }
 
-  // 3. Every feature (a heading whose section has a "Depends on:" line) has an index row.
-  if (requirements.length > 0 && !requirements.includes(INDEX)) {
-    problems.push({ file: INDEX, line: 1, message: "the feature index is missing" });
+  if (requirements.length > 0 && !requirements.includes(index)) {
+    problems.push({ file: index, line: 1, message: "the feature index is missing" });
   }
   for (const rel of requirements) {
-    if (rel === INDEX) continue;
+    if (rel === index) continue;
     for (const heading of load(rel)!.headings) {
       if (heading.feature && !indexed.has(`${rel}#${heading.anchor}`)) {
         problems.push({
           file: rel,
           line: heading.line,
-          message: `feature has no row in ${INDEX}: #${heading.anchor}`,
+          message: `feature has no row in ${index}: #${heading.anchor}`,
         });
       }
     }
   }
 
-  return problems.sort((a, b) =>
-    a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line,
-  );
+  problems.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+  return { problems, records: records.length, requirements: requirements.length };
 }
 
-if (import.meta.main) {
-  const root = process.argv[2] ?? ".";
-  if (!existsSync(root) || !statSync(root).isDirectory()) {
+function main(root: string, folder?: string): number {
+  const isDirectory = (path: string) => existsSync(path) && statSync(path).isDirectory();
+  if (!isDirectory(root)) {
     console.error(`not a directory: ${root}`);
-    process.exit(2);
+    return 2;
   }
-  const problems = checkRecords(root);
+  if (folder !== undefined && !isDirectory(join(root, folder))) {
+    console.error(`no such requirements folder in ${root}: ${folder}`);
+    return 2;
+  }
+  const where = folder === undefined ? REQUIREMENTS : posix.normalize(toPosix(folder)).replace(/\/$/, "");
+  const { problems, records, requirements } = checkRecords(root, where);
+  if (records + requirements === 0) {
+    console.error(`no project records found in ${root}`);
+    return 2;
+  }
   for (const problem of problems) {
     console.log(`${problem.file}:${problem.line}: ${problem.message}`);
   }
+  const checked = `${records} files in .agents, ${requirements} in ${where}`;
   if (problems.length > 0) {
-    console.log(`${problems.length} problem${problems.length === 1 ? "" : "s"} in the records`);
-    process.exit(1);
+    console.log(`${problems.length} problem${problems.length === 1 ? "" : "s"} in the records (${checked})`);
+    return 1;
   }
-  console.log("records ok");
+  console.log(`records ok (${checked})`);
+  return 0;
+}
+
+if (import.meta.main) {
+  try {
+    process.exitCode = main(process.argv[2] ?? ".", process.argv[3]);
+  } catch (error) {
+    console.error(`the check could not finish: ${error instanceof Error ? error.message : error}`);
+    process.exitCode = 2;
+  }
 }

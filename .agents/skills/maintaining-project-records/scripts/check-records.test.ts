@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { anchorOf, checkRecords } from "./check-records";
@@ -12,7 +12,8 @@ function write(rel: string, text: string) {
   writeFileSync(path, text);
 }
 
-const messages = () => checkRecords(root).map((p) => `${p.file}:${p.line}: ${p.message}`);
+const messages = (folder?: string) =>
+  checkRecords(root, folder).problems.map((p) => `${p.file}:${p.line}: ${p.message}`);
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "check-records-"));
@@ -93,10 +94,94 @@ test("a record file over its limit is reported, by size or by line count", () =>
   write(".agents/AGENTS.md", "rule\n".repeat(301));
   write("docs/requirements/access/tokens.md", `# Tokens\n${"x".repeat(51 * 1024)}\n`);
   expect(messages()).toEqual([
-    ".agents/AGENTS.md:1: 302 lines, over the 300 line limit",
+    ".agents/AGENTS.md:1: 301 lines, over the 300 line limit",
     ".agents/handoff.md:1: 9.0 KB, over the 8 KB limit",
     "docs/requirements/access/tokens.md:1: 51.0 KB, over the 50 KB limit",
   ]);
+});
+
+test("a file exactly at its line limit passes", () => {
+  write(".agents/AGENTS.md", "rule\n".repeat(300));
+  write(".agents/handoff.md", "line\n".repeat(120));
+  expect(messages()).toEqual([]);
+});
+
+test("a code block ends only at its own closing fence", () => {
+  write(
+    "docs/requirements/billing.md",
+    [
+      "# Billing",
+      "````markdown",
+      "```bash",
+      "## Example",
+      "Depends on: [x](missing.md)",
+      "```",
+      "[still code](missing.md)",
+      "````",
+      "1. A step:",
+      "    ```text",
+      "    [code in a list](missing.md)",
+      "    ```",
+      "[a real link](gone.md)",
+    ].join("\n"),
+  );
+  expect(messages()).toEqual(["docs/requirements/billing.md:13: link to a missing file: gone.md"]);
+});
+
+test("links are found with titles, as definitions and from the repo root", () => {
+  write(
+    ".agents/references/queue.md",
+    [
+      "[a](gone-1.md 'title') [b](gone-2.md (title)) [c](/docs/gone-3.md) [d](/login)",
+      "[e]: gone-4.md",
+    ].join("\n"),
+  );
+  expect(messages()).toEqual([
+    ".agents/references/queue.md:1: link to a missing file: gone-1.md",
+    ".agents/references/queue.md:1: link to a missing file: gone-2.md",
+    ".agents/references/queue.md:1: link to a missing file: /docs/gone-3.md",
+    ".agents/references/queue.md:2: link to a missing file: gone-4.md",
+  ]);
+});
+
+test("parentheses, queries, code spans and HTML anchors in valid links are understood", () => {
+  write("docs/requirements/notes_(old).md", "# Notes\n<h3 id='kept'>Kept</h3>\n");
+  write(
+    ".agents/todo.md",
+    "[a](../docs/requirements/notes_(old).md#kept) [b](../docs/requirements/access.md?plain=1#sign-in) ``[c](`x`.md)``\n",
+  );
+  expect(messages()).toEqual([]);
+});
+
+test("a dangling link file and a folder named like a document do not stop the check", () => {
+  symlinkSync(join(root, "nowhere.md"), join(root, "docs/requirements/dangling.md"));
+  mkdirSync(join(root, "docs/requirements/folder.md"));
+  write(".agents/todo.md", "[folder](../docs/requirements/folder.md#part)\n");
+  expect(messages()).toEqual([]);
+});
+
+test("requirements in another folder are checked when it is named", () => {
+  renameSync(join(root, "docs/requirements"), join(root, "docs/specs"));
+  write("docs/specs/billing.md", "# Billing\n\n## Refund an order\nDepends on: nothing.\n");
+  expect(messages("docs/specs")).toEqual([
+    "docs/specs/billing.md:3: feature has no row in docs/specs/README.md: #refund-an-order",
+  ]);
+});
+
+function run(...args: string[]) {
+  const result = Bun.spawnSync(["bun", join(import.meta.dir, "check-records.ts"), ...args]);
+  return { code: result.exitCode, out: result.stdout.toString() + result.stderr.toString() };
+}
+
+test("the command says what it checked, and fails when there was nothing to check", () => {
+  expect(run(root)).toEqual({
+    code: 0,
+    out: "records ok (2 files in .agents, 2 in docs/requirements)\n",
+  });
+  expect(run(root, "docs/specs").code).toBe(2);
+  rmSync(join(root, ".agents"), { recursive: true });
+  rmSync(join(root, "docs"), { recursive: true });
+  expect(run(root).code).toBe(2);
 });
 
 test("requirements without a feature index are reported", () => {
@@ -120,5 +205,8 @@ test("anchors drop punctuation and keep hyphens", () => {
   );
   expect(anchorOf("`flock` and the [lock](x.md) (shared-machine)")).toBe(
     "flock-and-the-lock-shared-machine",
+  );
+  expect(anchorOf("_Fast_ <kbd>Ctrl</kbd> and `_raw_` snake_case_name")).toBe(
+    "fast-ctrl-and-_raw_-snake_case_name",
   );
 });

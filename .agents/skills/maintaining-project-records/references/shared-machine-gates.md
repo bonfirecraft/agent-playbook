@@ -9,8 +9,8 @@ need no turn. How the turn is taken is open. Use the best way available: what th
 uses, a lock the build tool, test runner or task board provides, or something better that turns up
 later. Whatever is used:
 
-- every session on the machine uses the same one, or two runs do not see each other; write the
-  choice in the project's `.agents/AGENTS.md`
+- it is one lock for the whole machine, shared by every session. A lock per checkout lets two
+  worktrees test at once. Write the choice in the project's `.agents/AGENTS.md`
 - it frees itself when the run ends or crashes
 - nothing the run starts keeps it: a build daemon that outlives the run would hold it, and every
   later run waits
@@ -33,8 +33,7 @@ the lock, runs the command and exits with its exit code; the lock goes when the 
 ```python
 import fcntl, os, subprocess, sys
 
-fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o644)
-os.set_inheritable(fd, False)   # nothing the command starts gets the lock
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o644)  # not inherited by the command
 fcntl.flock(fd, fcntl.LOCK_EX)  # waits for the lock
 sys.exit(subprocess.run(sys.argv[2:]).returncode)
 ```
@@ -47,9 +46,11 @@ lock file's full path; its folder must exist.
 $lock = $null
 while (-not $lock) {
   try { $lock = [System.IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
+  catch [System.IO.DirectoryNotFoundException] { throw }   # waiting would never end
   catch [System.IO.IOException] { Start-Sleep -Seconds 2 }
 }
 try { & $gate } finally { $lock.Dispose() }   # $gate: a script block that runs the gate
+exit $LASTEXITCODE   # the exit code of the last program the gate ran
 ```
 
 Exit codes, targeted runs and test scope: see `writing-tests`.

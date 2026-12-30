@@ -51,10 +51,10 @@ line in them is paid for in every session.
 |---|---|---|
 | `.agents/handoff.md` | 120 lines or 8 KB | cut everything that is not current state |
 | `.agents/AGENTS.md` | 300 lines or 16 KB | move a deep guide to one subsystem into `.agents/references/<topic>.md` and link it from the rule it belongs to; delete what repeats the global rules or a skill |
-| `docs/requirements/<area>.md` | 50 KB | split it into `docs/requirements/<area>/<subarea>.md`, then fix the index rows and `Depends on:` links that pointed into it |
+| `docs/requirements/<area>.md` | 50 KB | split it into `docs/requirements/<area>/<subarea>.md` files that replace it, then fix the index rows and `Depends on:` links that pointed into it |
 
-- The handoff holds four things only: the branch and its tip, the active workstreams, the calls
-  waiting on the user, and the active blockers. Nothing finished stays in it: no "Merged on this
+- The handoff holds four things only: the branch and its tip, the active workstreams (one row
+  each, fields under End of session), the calls waiting on the user, and the active blockers. Nothing finished stays in it: no "Merged on this
   branch" section, no summary of a completed wave or round, no dated account of checks that
   ran. `git log` holds those.
 - `.agents/AGENTS.md` holds only what is specific to the project. It never copies a global rule
@@ -86,7 +86,7 @@ line in them is paid for in every session.
 | Work finished | delete its todo line |
 | Need user input | questions entry. Ask in the session that raised it |
 | User answers | outcome into the owning document or a todo line, then delete the question |
-| Agent chose without the user so work could go on | behaviour and reason in the requirements document, as for any choice; in questions, one line per choice that links that section, deleted once the user confirms or changes it |
+| Agent chose without the user so work could go on | behaviour and reason in the requirements document, as for any choice; in questions, one line per choice that links that section (not a full entry), deleted once the user confirms or changes it |
 | User states a durable rule | `.agents/AGENTS.md` and its review checklist |
 | Same rule | owed tests to todo, update the affected plan in `docs/plans/`, sweep the code for violations |
 | Trap that cost time | a rule in `.agents/AGENTS.md`, or a comment at the code |
@@ -115,8 +115,9 @@ for what it holds.
   answers. In the table above, read "todo line" and "questions entry" as a card.
 - Delete `.agents/todo.md` and `.agents/questions.md` once their entries are on the board. Never
   keep either beside the board as a long form or a mirror: two homes for one fact drift apart.
-- A claim is made on the card. The handoff keeps only what the board does not hold: branches and
-  worktrees, the last gated commit of each, and session names and roles.
+- A claim is made on the card, so the handoff's workstream rows leave out claimed paths and
+  anything else the card holds. They keep the session name and role, the branch or worktree and
+  its last gated commit.
 - A lock the board provides for an environment replaces a hand-rolled one for it.
 - Unchanged: behaviour and its reasons live in the requirements documents, in the same commit as
   the code, and rules live in `.agents/AGENTS.md`. A decision recorded on the board is still
@@ -135,28 +136,35 @@ and what is blocked, and compare with the handoff.
 
 ## End of session
 1. Fold anything durable into its home (table above). Delete finished todo lines and answered questions.
-2. Rewrite handoff.md: branch, workstreams (stream, owner, branch or worktree, claimed paths,
-   state, next step), pending user calls, blockers. Never append, and take out what is finished.
+2. Rewrite handoff.md: branch, workstreams (stream, session name and role, branch or worktree,
+   last gated commit, claimed paths, state, next step), pending user calls, blockers. Never append, and take out what is finished.
 3. Run the repo's line-width or format check on every edited record file, and the records check.
 4. Commit record changes with the code they describe.
 5. Push after a sensible chunk of committed work. Force pushes, PRs and remote branch changes
    other than deleting a merged branch still need the user's go per action.
 
 ## Checking the records
-From this skill's folder, with the repo root as the argument:
+From this skill's folder, with the repo root as the argument. When the requirements live outside
+`docs/requirements`, name their folder as the second argument:
 
 ```bash
-bun scripts/check-records.ts <repo root>
+bun scripts/check-records.ts <repo root> [requirements folder]
 ```
 
 It reports, one per line as `path:line: message`, and exits 1 when it finds any:
-- a feature (a heading whose section has a `Depends on:` line) with no row in the feature index;
-- a link in the requirements documents or the `.agents/` records to a file that is gone or a
-  heading that was renamed;
+- a feature (a heading with a `Depends on:` line under it, before any sub-heading) with no row in
+  the feature index;
+- a link in the requirements documents, the `.agents/` records or `.agents/references/` to a file
+  that is gone or a heading that was renamed;
 - a record file over its size limit.
 
+Exit 2 means it could not check: a wrong folder, or no records there. The last line counts the
+files it read; 0 requirements documents in a repo that has some means the folder is wrong.
+
 Run it at the end of a session, after a round of merges, and after renaming a heading or
-splitting a document. Fix what it reports in the same change; it does not judge whether the
+splitting a document. Fix what it reports in the same change. The one exception is a parallel stream: it leaves the
+feature index alone, so a missing row or a broken link in the index goes into its ready report
+(`references/parallel-sessions.md`). The check does not judge whether the
 records are true, so the fresh-agent test under Cold start still applies.
 
 ## Other situations
