@@ -168,13 +168,13 @@ test("the command says what it checked, and fails when there was nothing to chec
 });
 
 test("a big handoff gets a note to look for stale entries, and still passes", () => {
-  write(".agents/handoff.md", "x".repeat(10 * 1024));
+  write(".agents/handoff.md", "x".repeat(20 * 1024));
   expect(run(root).out).not.toContain("note:");
-  write(".agents/handoff.md", "x".repeat(12 * 1024));
+  write(".agents/handoff.md", "x".repeat(22 * 1024));
   expect(run(root)).toEqual({
     code: 0,
     out:
-      "note: .agents/handoff.md is 12.0 KB; look for stale entries and take them out\n" +
+      "note: .agents/handoff.md is 22.0 KB; look for stale entries and take them out\n" +
       "records ok (2 files in .agents, 2 in docs/requirements)\n",
   });
 });

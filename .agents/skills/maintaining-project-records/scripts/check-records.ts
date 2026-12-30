@@ -15,7 +15,7 @@ const REQUIREMENTS = "docs/requirements";
 const HANDOFF = ".agents/handoff.md";
 
 // Not a limit: past this size a handoff usually holds finished work, so it is worth a look.
-const HANDOFF_REVIEW_KB = 10;
+const HANDOFF_REVIEW_KB = 20;
 
 // Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [

@@ -51,7 +51,7 @@ line in them is paid for in every session. No file has a size limit; what belong
   each, fields under End of session), the calls waiting on the user, and the active blockers.
   Nothing finished stays in it: no "Merged on this branch" section, no summary of a completed
   wave or round, no dated account of checks that ran. `git log` holds those.
-- A handoff over about 10 KB is checked for stale entries; the records check prints a note then.
+- A handoff over about 20 KB is checked for stale entries; the records check prints a note then.
   Compare each entry with git and with the owning record: is the branch merged or gone, the
   question answered, the blocker cleared? Move any fact that lives only there to its home (table
   below), then delete the entry. The size is a prompt to look, not a limit: entries that are all
