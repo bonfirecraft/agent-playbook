@@ -62,7 +62,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `building-backends` | Backend rules in any language: layers, one owner per rule, validation, typed errors and error codes, auth, bitmask permissions, response shapes, public API versioning, package layout, jobs, dead code |
 | `building-elysia-servers` | JavaScript backends on Bun with Elysia: routes, services, TypeBox, auth guards, logging, config, Redis or Valkey, BullMQ, payments |
 | `building-frontends` | Vue, Nuxt, React and Next.js on Bun with Vite and Tailwind CSS v4: components, state, API client, auth, forms, accessibility, naming |
-| `delegating-to-codex` | Handing implementation or review work to the OpenAI Codex CLI, only when the user asks for it |
+| [`delegating-to-agents`](.agents/skills/delegating-to-agents/SKILL.md) | Explicit requests such as “Codex review”, “Claude implement this” or “Gemini review with Neon” from any harness. The delegate must use a different model from the caller. |
 | `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
@@ -75,6 +75,23 @@ At session start, agents read only each skill's `name` and `description` from `S
 
 Each skill is a folder under `.agents/skills/` with a `SKILL.md` that the agent loads first and a
 `references/` folder it opens only for the step at hand.
+
+### Choosing a delegate
+
+Name the agent and the task in your request. “Review this” alone keeps the review with the
+current agent. “Codex and Claude review this” requests two independent reviews. Only an
+implementation request starts workers. The [model table](.agents/skills/delegating-to-agents/models.yaml)
+sets each role's model and effort. A different effort or CLI still counts as the same model.
+
+Codex, Claude and Gemini use their own CLIs by default. For another model, say
+“Review this with `provider/model`” or “Use OpenCode with `provider/model` to implement this”.
+Replace `provider/model` with an entry from `opencode models`. The
+[OpenCode guide](.agents/skills/delegating-to-agents/references/opencode.md) covers model
+selection and file access. A failed native request never switches to OpenCode automatically.
+
+If you installed `delegating-to-codex`, use the global update command with `--discover` above
+to install its replacement. Once `delegating-to-agents` is available, remove the old skill
+with `bunx skills remove -g delegating-to-codex` to avoid two skills handling the same request.
 
 ## Global instructions
 
