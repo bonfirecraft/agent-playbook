@@ -10,16 +10,7 @@ import { dirname, join, normalize, posix, relative, sep } from "node:path";
 
 export type Problem = { file: string; line: number; message: string };
 
-const KB = 1024;
 const REQUIREMENTS = "docs/requirements";
-
-// The limits stated in SKILL.md, "Size limits".
-type Limit = { file: string; lines?: number; bytes: number };
-const LIMITS: Limit[] = [
-  { file: ".agents/handoff.md", lines: 120, bytes: 8 * KB },
-  { file: ".agents/AGENTS.md", lines: 300, bytes: 16 * KB },
-];
-const REQUIREMENTS_BYTES = 50 * KB;
 
 // Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [
@@ -143,32 +134,6 @@ export function checkRecords(root: string, folder = REQUIREMENTS): Report {
   const records = [...RECORD_FILES, ...markdownIn(".agents/references")].filter(
     (rel) => load(rel) !== null,
   );
-
-  const sized: Limit[] = [
-    ...LIMITS,
-    ...requirements
-      .filter((rel) => rel !== index)
-      .map((file) => ({ file, bytes: REQUIREMENTS_BYTES })),
-  ];
-  for (const limit of sized) {
-    const doc = load(limit.file);
-    if (!doc) continue;
-    const bytes = statSync(join(root, limit.file)).size;
-    const lineCount = doc.lines.length;
-    if (bytes > limit.bytes) {
-      problems.push({
-        file: limit.file,
-        line: 1,
-        message: `${(bytes / KB).toFixed(1)} KB, over the ${limit.bytes / KB} KB limit`,
-      });
-    } else if (limit.lines !== undefined && lineCount > limit.lines) {
-      problems.push({
-        file: limit.file,
-        line: 1,
-        message: `${lineCount} lines, over the ${limit.lines} line limit`,
-      });
-    }
-  }
 
   const indexed = new Set<string>();
   for (const rel of [...requirements, ...records]) {

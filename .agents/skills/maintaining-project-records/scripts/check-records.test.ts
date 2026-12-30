@@ -89,23 +89,6 @@ test("links in code and links that leave the repo are not checked", () => {
   expect(messages()).toEqual([]);
 });
 
-test("a record file over its limit is reported, by size or by line count", () => {
-  write(".agents/handoff.md", `# Handoff\n${"x".repeat(9 * 1024)}\n`);
-  write(".agents/AGENTS.md", "rule\n".repeat(301));
-  write("docs/requirements/access/tokens.md", `# Tokens\n${"x".repeat(51 * 1024)}\n`);
-  expect(messages()).toEqual([
-    ".agents/AGENTS.md:1: 301 lines, over the 300 line limit",
-    ".agents/handoff.md:1: 9.0 KB, over the 8 KB limit",
-    "docs/requirements/access/tokens.md:1: 51.0 KB, over the 50 KB limit",
-  ]);
-});
-
-test("a file exactly at its line limit passes", () => {
-  write(".agents/AGENTS.md", "rule\n".repeat(300));
-  write(".agents/handoff.md", "line\n".repeat(120));
-  expect(messages()).toEqual([]);
-});
-
 test("a code block ends only at its own closing fence", () => {
   write(
     "docs/requirements/billing.md",

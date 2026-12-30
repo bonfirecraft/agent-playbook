@@ -43,24 +43,20 @@ docs/plans/            plans for active work only
   running its gates, where the docs are (the feature index), and the licence. Facts another file
   owns are linked, not copied.
 
-## Size limits
+## What stays out
 Every session loads `.agents/AGENTS.md` and reads the handoff before it does anything, so each
-line in them is paid for in every session.
-
-| File | Limit | When it is over |
-|---|---|---|
-| `.agents/handoff.md` | 120 lines or 8 KB | cut everything that is not current state |
-| `.agents/AGENTS.md` | 300 lines or 16 KB | move a deep guide to one subsystem into `.agents/references/<topic>.md` and link it from the rule it belongs to; delete what repeats the global rules or a skill |
-| `docs/requirements/<area>.md` | 50 KB | split it into `docs/requirements/<area>/<subarea>.md` files that replace it, then fix the index rows and `Depends on:` links that pointed into it |
+line in them is paid for in every session. No file has a size limit; what belongs in it decides.
 
 - The handoff holds four things only: the branch and its tip, the active workstreams (one row
-  each, fields under End of session), the calls waiting on the user, and the active blockers. Nothing finished stays in it: no "Merged on this
-  branch" section, no summary of a completed wave or round, no dated account of checks that
-  ran. `git log` holds those.
+  each, fields under End of session), the calls waiting on the user, and the active blockers.
+  Nothing finished stays in it: no "Merged on this branch" section, no summary of a completed
+  wave or round, no dated account of checks that ran. `git log` holds those.
 - `.agents/AGENTS.md` holds only what is specific to the project. It never copies a global rule
-  or a skill; it names the skill. The limit also keeps it whole in harnesses that cut a long
-  rules file short (Antigravity truncates one at 24,000 bytes).
-- `scripts/check-records.ts` in this skill's folder checks the limits (see Checking the records).
+  or a skill; it names the skill. A deep guide to one subsystem goes in
+  `.agents/references/<topic>.md`, linked from the rule it belongs to.
+- A requirements document that has grown to cover several separate areas is split into
+  `docs/requirements/<area>/<subarea>.md` files that replace it. Fix the index rows and
+  `Depends on:` links that pointed into it.
 
 ## Features
 - A feature is the smallest piece of behaviour that makes sense on its own and that a user or
@@ -155,8 +151,7 @@ It reports, one per line as `path:line: message`, and exits 1 when it finds any:
 - a feature (a heading with a `Depends on:` line under it, before any sub-heading) with no row in
   the feature index;
 - a link in the requirements documents, the `.agents/` records or `.agents/references/` to a file
-  that is gone or a heading that was renamed;
-- a record file over its size limit.
+  that is gone or a heading that was renamed.
 
 Exit 2 means it could not check: a wrong folder, or no records there. The last line counts the
 files it read; 0 requirements documents in a repo that has some means the folder is wrong.
