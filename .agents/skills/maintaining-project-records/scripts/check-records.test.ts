@@ -167,6 +167,18 @@ test("the command says what it checked, and fails when there was nothing to chec
   expect(run(root).code).toBe(2);
 });
 
+test("a big handoff gets a note to look for stale entries, and still passes", () => {
+  write(".agents/handoff.md", "x".repeat(10 * 1024));
+  expect(run(root).out).not.toContain("note:");
+  write(".agents/handoff.md", "x".repeat(12 * 1024));
+  expect(run(root)).toEqual({
+    code: 0,
+    out:
+      "note: .agents/handoff.md is 12.0 KB; look for stale entries and take them out\n" +
+      "records ok (2 files in .agents, 2 in docs/requirements)\n",
+  });
+});
+
 test("requirements without a feature index are reported", () => {
   rmSync(join(root, "docs/requirements/README.md"));
   expect(messages()).toContain("docs/requirements/README.md:1: the feature index is missing");

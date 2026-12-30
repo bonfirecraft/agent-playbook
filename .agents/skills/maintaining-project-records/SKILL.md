@@ -51,6 +51,11 @@ line in them is paid for in every session. No file has a size limit; what belong
   each, fields under End of session), the calls waiting on the user, and the active blockers.
   Nothing finished stays in it: no "Merged on this branch" section, no summary of a completed
   wave or round, no dated account of checks that ran. `git log` holds those.
+- A handoff over about 10 KB is checked for stale entries; the records check prints a note then.
+  Compare each entry with git and with the owning record: is the branch merged or gone, the
+  question answered, the blocker cleared? Move any fact that lives only there to its home (table
+  below), then delete the entry. The size is a prompt to look, not a limit: entries that are all
+  still current stay.
 - `.agents/AGENTS.md` holds only what is specific to the project. It never copies a global rule
   or a skill; it names the skill. A deep guide to one subsystem goes in
   `.agents/references/<topic>.md`, linked from the rule it belongs to.
@@ -123,7 +128,8 @@ for what it holds.
 ## Cold start
 1. Read the root AGENTS.md read order, then `.agents/handoff.md`.
 2. Reconcile with git: `git status`, `git log --oneline -5`, `git worktree list`, `git branch -vv`.
-   Git wins: fix the handoff first and say what was stale.
+   Git wins: fix the handoff first and say what was stale. Stale entries come out whatever the
+   file's size.
 3. Take the stream the user named. With none named you are the lead (see Parallel sessions).
    Never touch another stream's claimed files while it may be active: ask the user.
 
@@ -133,7 +139,8 @@ and what is blocked, and compare with the handoff.
 ## End of session
 1. Fold anything durable into its home (table above). Delete finished todo lines and answered questions.
 2. Rewrite handoff.md: branch, workstreams (stream, session name and role, branch or worktree,
-   last gated commit, claimed paths, state, next step), pending user calls, blockers. Never append, and take out what is finished.
+   last gated commit, claimed paths, state, next step), pending user calls, blockers. Never
+   append, and take out what is finished.
 3. Run the repo's line-width or format check on every edited record file, and the records check.
 4. Commit record changes with the code they describe.
 5. Push after a sensible chunk of committed work. Force pushes, PRs and remote branch changes
@@ -153,14 +160,16 @@ It reports, one per line as `path:line: message`, and exits 1 when it finds any:
 - a link in the requirements documents, the `.agents/` records or `.agents/references/` to a file
   that is gone or a heading that was renamed.
 
-Exit 2 means it could not check: a wrong folder, or no records there. The last line counts the
-files it read; 0 requirements documents in a repo that has some means the folder is wrong.
+A line starting with `note:` asks for a stale-entry look at a big handoff and does not change the
+exit code. Exit 2 means it could not check: a wrong folder, or no records there. The last line
+counts the files it read; 0 requirements documents in a repo that has some means the folder is
+wrong.
 
-Run it at the end of a session, after a round of merges, and after renaming a heading or
-splitting a document. Fix what it reports in the same change. The one exception is a parallel stream: it leaves the
-feature index alone, so a missing row or a broken link in the index goes into its ready report
-(`references/parallel-sessions.md`). The check does not judge whether the
-records are true, so the fresh-agent test under Cold start still applies.
+Run it at the end of a session, after a round of merges, and after renaming a heading or splitting
+a document. Fix what it reports in the same change. The one exception is a parallel stream: it
+leaves the feature index alone, so a missing row or a broken link in the index goes into its ready
+report (`references/parallel-sessions.md`). The check does not judge whether the records are true,
+so the fresh-agent test under Cold start still applies.
 
 ## Other situations
 - Sub-project or long-running branch ends: open `references/closeout.md`.

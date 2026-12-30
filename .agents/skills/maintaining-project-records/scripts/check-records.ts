@@ -2,6 +2,7 @@
 // Checks a repo's project records.
 // Usage: bun check-records.ts [repo root] [requirements folder, default docs/requirements]
 // Exit 0: nothing found. Exit 1: problems, one per line as "path:line: message".
+// A "note:" line asks for a look at the handoff and does not change the exit code.
 // Exit 2: the check could not run (wrong folder, no records there, an unreadable file).
 // Not understood: headings underlined with === or ---, and HTML entities in headings.
 
@@ -11,11 +12,15 @@ import { dirname, join, normalize, posix, relative, sep } from "node:path";
 export type Problem = { file: string; line: number; message: string };
 
 const REQUIREMENTS = "docs/requirements";
+const HANDOFF = ".agents/handoff.md";
+
+// Not a limit: past this size a handoff usually holds finished work, so it is worth a look.
+const HANDOFF_REVIEW_KB = 10;
 
 // Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [
   ".agents/AGENTS.md",
-  ".agents/handoff.md",
+  HANDOFF,
   ".agents/todo.md",
   ".agents/questions.md",
 ];
@@ -186,6 +191,14 @@ export function checkRecords(root: string, folder = REQUIREMENTS): Report {
   return { problems, records: records.length, requirements: requirements.length };
 }
 
+export function handoffNote(root: string): string | null {
+  const path = join(root, HANDOFF);
+  if (!existsSync(path)) return null;
+  const kb = statSync(path).size / 1024;
+  if (kb <= HANDOFF_REVIEW_KB) return null;
+  return `note: ${HANDOFF} is ${kb.toFixed(1)} KB; look for stale entries and take them out`;
+}
+
 function main(root: string, folder?: string): number {
   const isDirectory = (path: string) => existsSync(path) && statSync(path).isDirectory();
   if (!isDirectory(root)) {
@@ -205,6 +218,8 @@ function main(root: string, folder?: string): number {
   for (const problem of problems) {
     console.log(`${problem.file}:${problem.line}: ${problem.message}`);
   }
+  const note = handoffNote(root);
+  if (note) console.log(note);
   const checked = `${records} files in .agents, ${requirements} in ${where}`;
   if (problems.length > 0) {
     console.log(`${problems.length} problem${problems.length === 1 ? "" : "s"} in the records (${checked})`);
