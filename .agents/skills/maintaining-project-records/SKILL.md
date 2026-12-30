@@ -1,6 +1,7 @@
 ---
 name: maintaining-project-records
 description: "Keeps project memory in the repo: handoff, todo, questions, requirements documents with the feature index, the README and the rules for parallel agent sessions. Use when a repo has .agents/handoff.md, todo.md or questions.md and a session starts or resumes, a session ends, a feature is added, changed or removed, a README is written, a sub-project closes out, or several sessions run in parallel (lead, workers, claims, merging streams, shared-machine test locks). Use in any repo, with or without those files, when the records are being set up or migrated, or when open work and questions move to a task board."
+compatibility: The records check (scripts/check-records.ts) needs Bun.
 ---
 
 # Maintaining project records
@@ -17,6 +18,7 @@ AGENTS.md              thin entry point: read order, imports. No rules here.
 .agents/todo.md        open work only (plus deferred findings and later ideas)
 .agents/questions.md   open user questions only
 .agents/handoff.md     current state and workstreams, rewritten on every state change
+.agents/references/    deep guides to one subsystem, opened on demand
 docs/requirements/     one document per product area plus the feature index (or the repo's existing docs location)
 docs/plans/            plans for active work only
 ```
@@ -24,6 +26,9 @@ docs/plans/            plans for active work only
   .agents/AGENTS.md first"), which any agent can follow, and the import `@.agents/AGENTS.md` on a
   line of its own. The import is Claude Code's syntax: with it the rules load by themselves; with
   the sentence alone they load only if the agent acts on it.
+- Import nothing else there, and never `@.agents/handoff.md`. An import is read once, when the
+  session starts: the whole handoff would load into every session whether its task needs it or
+  not, and the loaded copy stays as it was while the file is rewritten on every state change.
 - No `CLAUDE.md` beside the root `AGENTS.md`. Claude Code reads a root AGENTS.md only when no
   CLAUDE.md exists in the working directory or above, and never reads files under `.agents/` on its own.
 - Reserve `.agents/memories/`, `skills/`, `agents/`, `tasks/`. Never create `.agents/agents.md`: it
@@ -38,6 +43,25 @@ docs/plans/            plans for active work only
   running its gates, where the docs are (the feature index), and the licence. Facts another file
   owns are linked, not copied.
 
+## Size limits
+Every session loads `.agents/AGENTS.md` and reads the handoff before it does anything, so each
+line in them is paid for in every session.
+
+| File | Limit | When it is over |
+|---|---|---|
+| `.agents/handoff.md` | 120 lines or 8 KB | cut everything that is not current state |
+| `.agents/AGENTS.md` | 300 lines or 16 KB | move a deep guide to one subsystem into `.agents/references/<topic>.md` and link it from the rule it belongs to; delete what repeats the global rules or a skill |
+| `docs/requirements/<area>.md` | 50 KB | split it into `docs/requirements/<area>/<subarea>.md`, then fix the index rows and `Depends on:` links that pointed into it |
+
+- The handoff holds four things only: the branch and its tip, the active workstreams, the calls
+  waiting on the user, and the active blockers. Nothing finished stays in it: no "Merged on this
+  branch" section, no summary of a completed wave or round, no dated account of checks that
+  ran. `git log` holds those.
+- `.agents/AGENTS.md` holds only what is specific to the project. It never copies a global rule
+  or a skill; it names the skill. The limit also keeps it whole in harnesses that cut a long
+  rules file short (Antigravity truncates one at 24,000 bytes).
+- `scripts/check-records.ts` in this skill's folder checks the limits (see Checking the records).
+
 ## Features
 - A feature is the smallest piece of behaviour that makes sense on its own and that a user or
   another feature relies on: "reset a password by emailed link", not "auth". Each feature has its
@@ -45,7 +69,8 @@ docs/plans/            plans for active work only
 - `docs/requirements/README.md` is the feature index: one table row per feature, with a link to
   its heading and one line on what it does. Read it to find a feature before searching the code.
 - A feature's section starts with a `Depends on:` line linking the features it relies on (document
-  and heading, no ids). Each link is written once, in the feature that relies on the other. To
+  and heading, no ids). Each link is written once, in the feature that relies on the other. A
+  feature that relies on none writes `Depends on: nothing.`, so every feature has the line. To
   find what relies on a feature, search the requirements for links to its heading.
 - Before changing a feature's behaviour, find the features that rely on it and check that each
   still holds. One that would break is fixed in the same change or raised with the user.
@@ -55,7 +80,7 @@ docs/plans/            plans for active work only
 |---|---|
 | Behaviour decided or changed | the area's requirements document, reason in "Why it is this way" |
 | Chose X over Y | same section: why X, why not Y |
-| Feature added, split, merged or removed | its heading, its feature index row, and every `Depends on:` line that links it |
+| Feature added, split, merged or removed | its heading, its feature index row, and every `Depends on:` line that links it (parallel streams: the index row is written at integration, see `references/parallel-sessions.md`) |
 | A feature starts or stops relying on another | its `Depends on:` line |
 | Deferred work or an unfixed finding | todo line only. A deferral is not a decision |
 | Work finished | delete its todo line |
@@ -82,8 +107,10 @@ Tell the user the path. Durable lessons go in
 `.agents/AGENTS.md` or the global instructions file, never only in chat or agent memory.
 
 ## With a task board
-Some repos are bound to a task board that agents write to: cards for work, questions and
-decisions, with claims and environment locks. The board is then the one home for what it holds.
+A task board that agents write to (cards for work, questions and decisions, with claims and
+environment locks) is used only when `.agents/AGENTS.md` declares one or the user asks for it.
+Never set one up, or move records onto one, on your own. Where one is in use, it is the one home
+for what it holds.
 - Open work, deferred findings and later ideas are cards. So are questions and the user's
   answers. In the table above, read "todo line" and "questions entry" as a card.
 - Delete `.agents/todo.md` and `.agents/questions.md` once their entries are on the board. Never
@@ -109,11 +136,28 @@ and what is blocked, and compare with the handoff.
 ## End of session
 1. Fold anything durable into its home (table above). Delete finished todo lines and answered questions.
 2. Rewrite handoff.md: branch, workstreams (stream, owner, branch or worktree, claimed paths,
-   state, next step), pending user calls, blockers. Never append.
-3. Run the repo's line-width or format check on every edited record file.
+   state, next step), pending user calls, blockers. Never append, and take out what is finished.
+3. Run the repo's line-width or format check on every edited record file, and the records check.
 4. Commit record changes with the code they describe.
 5. Push after a sensible chunk of committed work. Force pushes, PRs and remote branch changes
    other than deleting a merged branch still need the user's go per action.
+
+## Checking the records
+From this skill's folder, with the repo root as the argument:
+
+```bash
+bun scripts/check-records.ts <repo root>
+```
+
+It reports, one per line as `path:line: message`, and exits 1 when it finds any:
+- a feature (a heading whose section has a `Depends on:` line) with no row in the feature index;
+- a link in the requirements documents or the `.agents/` records to a file that is gone or a
+  heading that was renamed;
+- a record file over its size limit.
+
+Run it at the end of a session, after a round of merges, and after renaming a heading or
+splitting a document. Fix what it reports in the same change; it does not judge whether the
+records are true, so the fresh-agent test under Cold start still applies.
 
 ## Other situations
 - Sub-project or long-running branch ends: open `references/closeout.md`.

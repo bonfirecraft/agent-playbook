@@ -63,7 +63,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `building-elysia-servers` | JavaScript backends on Bun with Elysia: routes, services, TypeBox, auth guards, logging, config, Redis or Valkey, BullMQ, payments |
 | `building-frontends` | Vue, Nuxt, React and Next.js on Bun with Vite and Tailwind CSS v4: components, state, API client, auth, forms, accessibility, naming |
 | `delegating-to-codex` | Handing implementation or review work to the OpenAI Codex CLI, only when the user asks for it |
-| `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions, and a task board in place of todo and questions |
+| `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
 | `using-browsers` | Which browser an agent uses: Blood Browser for screenshots, reading pages, PDFs and other browser work, Playwright with Chromium for testing only |
@@ -127,7 +127,7 @@ Open `.agents/AGENTS.md` first.
 @.agents/AGENTS.md
 ```
 
-- The plain sentence works across all agents; `@.agents/AGENTS.md` is Claude Code's import syntax (keep it when Claude Code is used).
+- The plain sentence works across all agents; `@.agents/AGENTS.md` is Claude Code's import syntax. Keep both lines always, and import nothing else there: an imported `.agents/handoff.md` loads into every session and goes stale as the file is rewritten.
 - Do not place a `CLAUDE.md` beside the root `AGENTS.md`. Claude Code reads a root `AGENTS.md` only when no `CLAUDE.md` exists in the working directory or above.
 - Put project-specific rules, build/test commands, host ports and review checklists in `.agents/AGENTS.md`, and keep global rules in `~/.agents/AGENTS.md` instead of repeating them.
 - For the full project-memory layout (`handoff.md`, `todo.md`, `questions.md`, requirements documents), see the `maintaining-project-records` skill.

@@ -4,11 +4,44 @@ Two builds in one checkout clobber each other (a false red), and several test ru
 worktrees can exhaust memory.
 
 ## Lock
-Every run that executes tests takes one machine-wide lock (`flock`). Compile-only runs need none.
-Nothing the run starts may inherit the lock: a build daemon that outlives the run keeps it, and
-every later run waits. With `flock <file> <command>`, pass `-o` (`--close`), which closes the
-lock's descriptor before the command runs. A script that holds the lock through an open file
-descriptor closes it on the command instead (in bash, `9>&-`).
+Every run that executes tests takes one machine-wide lock: an exclusive lock on one agreed file.
+Compile-only runs need none. Nothing the run starts may inherit the lock: a build daemon that
+outlives the run keeps it, and every later run waits.
+
+| System | How to take the lock |
+|---|---|
+| Linux, WSL | `flock -o <file> <command>` |
+| macOS (no `flock` command) | the Python wrapper below |
+| Windows (no `flock` command) | the PowerShell block below |
+
+**Linux and WSL.** `-o` (`--close`) closes the lock's descriptor before the command runs;
+without it the command and everything it starts inherit the lock. A script that holds the lock
+through an open file descriptor closes it on the command instead (in bash, `9>&-`).
+
+**macOS.** Save as `lock-run.py` and run `python3 lock-run.py <file> <command...>`. It waits for
+the lock, runs the command and exits with its exit code; the lock goes when the wrapper exits.
+
+```python
+import fcntl, os, subprocess, sys
+
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o644)
+os.set_inheritable(fd, False)   # nothing the command starts gets the lock
+fcntl.flock(fd, fcntl.LOCK_EX)  # waits for the lock
+sys.exit(subprocess.run(sys.argv[2:]).returncode)
+```
+
+**Windows.** A file opened with sharing `None` cannot be opened by anyone else, and the open
+fails instead of waiting, so retry. .NET does not pass the handle to child processes. Give the
+lock file's full path; its folder must exist.
+
+```powershell
+$lock = $null
+while (-not $lock) {
+  try { $lock = [System.IO.File]::Open($lockFile, 'OpenOrCreate', 'ReadWrite', 'None') }
+  catch [System.IO.IOException] { Start-Sleep -Seconds 2 }
+}
+try { & $gate } finally { $lock.Dispose() }   # $gate: a script block that runs the gate
+```
 
 Exit codes, targeted runs and test scope: see `writing-tests`.
 

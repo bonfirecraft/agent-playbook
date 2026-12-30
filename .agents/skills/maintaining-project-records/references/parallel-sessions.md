@@ -39,8 +39,8 @@ sessions in this repo, never sessions from other projects.
 ## Claims
 - Before editing, a worker tells the lead which paths it will touch. The lead checks overlap and
   records the claim in the handoff row. Nobody edits, stages or commits another stream's claimed files.
-- Commit with an explicit pathspec (`git add <new files> && git commit -- <paths>`) so a shared
-  index cannot leak another stream's staged files into your commit.
+- Two streams do not edit the same requirements document in one round. Where both must, one
+  stream owns the file or their edits are serialised.
 - Before overwriting or claiming a stray change in a shared checkout, compare its exact text with
   what each session wrote. If nobody wrote it, ask the user.
 - Before a stream branches for work that overlaps another, give it the exact base commit and the
@@ -55,8 +55,11 @@ sessions in this repo, never sessions from other projects.
   or its edits are serialised. Never edit sources while a test run on them is still compiling.
 
 ## Merging
-- Bring in a helper's or another branch's commits with a normal merge commit, never a
-  cherry-pick: under a "merge commits only" rule a cherry-pick is a rebase in effect.
+How to commit, merge and push is not restated here: the Git section of `~/.agents/AGENTS.md`
+(explicit pathspec, normal merge commits, what needs the user's go) and
+`~/.agents/instructions/git.md` (where branches stand, deleting them). This page adds only what
+parallel streams need on top.
+
 - Before a stream's branch merges, the stream merges the latest integration branch into itself
   and gates there, so semantic conflicts surface on its own branch. It commits its own work
   first: git refuses the merge while an uncommitted file is also changed on the integration
@@ -68,13 +71,15 @@ sessions in this repo, never sessions from other projects.
 - The stream that owns a change commits the record edits that describe it, from an edit list the
   lead approves, in the same commit as the code. Confirm they are committed before reporting a
   branch ready.
+- The feature index (`docs/requirements/README.md`) is the exception. Every stream adding a row
+  to that one table conflicts with the others at each merge. A stream leaves the index alone and
+  lists its rows (added, changed, removed) in its ready report. After the round merges, one
+  worker the lead names writes all of the round's rows in one commit, and the records check
+  (`scripts/check-records.ts`) confirms no feature is left without a row.
 - Read helper reports for admitted duplication: a helper kept out of another group's files copies
   a small helper instead. Keep a running list of copies and fold them into one at merge, before
   the final review.
 
 ## Clean-up
 - Delete merged branches, local and remote, and remove their worktrees. How to tell a branch is
-  merged, and which deletions need the user's go: the user's git rules
-  (`~/.agents/instructions/git.md`).
-- Push policy is in the SKILL.md end-of-session list. Everything else outward-facing still needs
-  a go per action.
+  merged, and which deletions need the user's go: `~/.agents/instructions/git.md`.
