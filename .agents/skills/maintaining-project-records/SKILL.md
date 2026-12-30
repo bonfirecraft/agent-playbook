@@ -56,6 +56,10 @@ line in them is paid for in every session. No file has a size limit; what belong
   question answered, the blocker cleared? Move any fact that lives only there to its home (table
   below), then delete the entry. The size is a prompt to look, not a limit: entries that are all
   still current stay.
+- When the handoff is still over that size after the look, raise the size for the project, so the
+  note does not come back until it grows again: write `Handoff review size: 30 KB` on a line of
+  its own in `.agents/AGENTS.md`, using the next multiple of 10 above the handoff's size. Never
+  raise it without the look. Delete the line once the handoff is back under 20 KB.
 - `.agents/AGENTS.md` holds only what is specific to the project. It never copies a global rule
   or a skill; it names the skill. A deep guide to one subsystem goes in
   `.agents/references/<topic>.md`, linked from the rule it belongs to.

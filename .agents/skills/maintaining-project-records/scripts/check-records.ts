@@ -15,11 +15,14 @@ const REQUIREMENTS = "docs/requirements";
 const HANDOFF = ".agents/handoff.md";
 
 // Not a limit: past this size a handoff usually holds finished work, so it is worth a look.
+// A project whose handoff is still bigger after that look raises it in its conventions file.
 const HANDOFF_REVIEW_KB = 20;
+const CONVENTIONS = ".agents/AGENTS.md";
+const REVIEW_SIZE_LINE = /^\s*(?:[-*]\s+)?Handoff review size:\s*(\d+)\s*KB\b/im;
 
 // Files whose links are checked, besides the requirements and .agents/references.
 const RECORD_FILES = [
-  ".agents/AGENTS.md",
+  CONVENTIONS,
   HANDOFF,
   ".agents/todo.md",
   ".agents/questions.md",
@@ -194,9 +197,17 @@ export function checkRecords(root: string, folder = REQUIREMENTS): Report {
 export function handoffNote(root: string): string | null {
   const path = join(root, HANDOFF);
   if (!existsSync(path)) return null;
+  const conventions = join(root, CONVENTIONS);
+  const raised = existsSync(conventions)
+    ? readFileSync(conventions, "utf8").match(REVIEW_SIZE_LINE)
+    : null;
+  const reviewKb = raised ? Number(raised[1]) : HANDOFF_REVIEW_KB;
   const kb = statSync(path).size / 1024;
-  if (kb <= HANDOFF_REVIEW_KB) return null;
-  return `note: ${HANDOFF} is ${kb.toFixed(1)} KB; look for stale entries and take them out`;
+  if (kb <= reviewKb) return null;
+  return (
+    `note: ${HANDOFF} is ${kb.toFixed(1)} KB, over its ${reviewKb} KB review size; ` +
+    `take out stale entries, or raise the size in ${CONVENTIONS} if every entry is current`
+  );
 }
 
 function main(root: string, folder?: string): number {

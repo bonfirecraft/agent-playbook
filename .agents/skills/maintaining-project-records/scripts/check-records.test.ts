@@ -174,9 +174,18 @@ test("a big handoff gets a note to look for stale entries, and still passes", ()
   expect(run(root)).toEqual({
     code: 0,
     out:
-      "note: .agents/handoff.md is 22.0 KB; look for stale entries and take them out\n" +
+      "note: .agents/handoff.md is 22.0 KB, over its 20 KB review size; " +
+      "take out stale entries, or raise the size in .agents/AGENTS.md if every entry is current\n" +
       "records ok (2 files in .agents, 2 in docs/requirements)\n",
   });
+});
+
+test("a project can raise the size at which its handoff gets the note", () => {
+  write(".agents/AGENTS.md", "# Conventions\n\n- Handoff review size: 30 KB\n");
+  write(".agents/handoff.md", "x".repeat(25 * 1024));
+  expect(run(root).out).not.toContain("note:");
+  write(".agents/handoff.md", "x".repeat(31 * 1024));
+  expect(run(root).out).toContain("31.0 KB, over its 30 KB review size");
 });
 
 test("requirements without a feature index are reported", () => {
