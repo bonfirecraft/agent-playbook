@@ -63,7 +63,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `building-elysia-servers` | JavaScript backends on Bun with Elysia: routes, services, TypeBox, auth guards, logging, config, Redis or Valkey, BullMQ, payments |
 | `building-frontends` | Vue, Nuxt, React and Next.js on Bun with Vite and Tailwind CSS v4: components, state, API client, auth, forms, accessibility, naming |
 | `delegating-to-codex` | Handing implementation or review work to the OpenAI Codex CLI, only when the user asks for it |
-| `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
+| `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions, and a task board in place of todo and questions |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
 | `using-browsers` | Which browser an agent uses: Blood Browser for screenshots, reading pages, PDFs and other browser work, Playwright with Chromium for testing only |

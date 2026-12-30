@@ -5,9 +5,10 @@ worktrees can exhaust memory.
 
 ## Lock
 Every run that executes tests takes one machine-wide lock (`flock`). Compile-only runs need none.
-A script that holds the lock through an open file descriptor must close it for child processes
-(in bash, `9>&-` on the command). Otherwise a build daemon the run starts inherits the lock and
-keeps it after the run ends.
+Nothing the run starts may inherit the lock: a build daemon that outlives the run keeps it, and
+every later run waits. With `flock <file> <command>`, pass `-o` (`--close`), which closes the
+lock's descriptor before the command runs. A script that holds the lock through an open file
+descriptor closes it on the command instead (in bash, `9>&-`).
 
 Exit codes, targeted runs and test scope: see `writing-tests`.
 

@@ -1,6 +1,6 @@
 ---
 name: maintaining-project-records
-description: "Keeps project memory in the repo: handoff, todo, questions, requirements documents with the feature index, the README and the rules for parallel agent sessions. Use when a repo has .agents/handoff.md, todo.md or questions.md and a session starts or resumes, a session ends, a feature is added, changed or removed, a README is written, a sub-project closes out, the records are being set up or migrated, or several sessions run in parallel (lead, workers, claims, merging streams, shared-machine test locks)."
+description: "Keeps project memory in the repo: handoff, todo, questions, requirements documents with the feature index, the README and the rules for parallel agent sessions. Use when a repo has .agents/handoff.md, todo.md or questions.md and a session starts or resumes, a session ends, a feature is added, changed or removed, a README is written, a sub-project closes out, or several sessions run in parallel (lead, workers, claims, merging streams, shared-machine test locks). Use in any repo, with or without those files, when the records are being set up or migrated, or when open work and questions move to a task board."
 ---
 
 # Maintaining project records
@@ -20,9 +20,10 @@ AGENTS.md              thin entry point: read order, imports. No rules here.
 docs/requirements/     one document per product area plus the feature index (or the repo's existing docs location)
 docs/plans/            plans for active work only
 ```
-- Root `AGENTS.md` says in a plain sentence where to start ("Open .agents/AGENTS.md first"); that
-  is the portable path for any agent. The `@.agents/AGENTS.md` import syntax is Claude Code's:
-  add it too when Claude Code is used.
+- Root `AGENTS.md` always holds both: a plain sentence saying where to start ("Open
+  .agents/AGENTS.md first"), which any agent can follow, and the import `@.agents/AGENTS.md` on a
+  line of its own. The import is Claude Code's syntax: with it the rules load by themselves; with
+  the sentence alone they load only if the agent acts on it.
 - No `CLAUDE.md` beside the root `AGENTS.md`. Claude Code reads a root AGENTS.md only when no
   CLAUDE.md exists in the working directory or above, and never reads files under `.agents/` on its own.
 - Reserve `.agents/memories/`, `skills/`, `agents/`, `tasks/`. Never create `.agents/agents.md`: it
@@ -60,6 +61,7 @@ docs/plans/            plans for active work only
 | Work finished | delete its todo line |
 | Need user input | questions entry. Ask in the session that raised it |
 | User answers | outcome into the owning document or a todo line, then delete the question |
+| Agent chose without the user so work could go on | behaviour and reason in the requirements document, as for any choice; in questions, one line per choice that links that section, deleted once the user confirms or changes it |
 | User states a durable rule | `.agents/AGENTS.md` and its review checklist |
 | Same rule | owed tests to todo, update the affected plan in `docs/plans/`, sweep the code for violations |
 | Trap that cost time | a rule in `.agents/AGENTS.md`, or a comment at the code |
@@ -78,6 +80,21 @@ Documents the user asks for that are not records (research, reviews, analyses) g
 folder at the repo root (for example `temp/`), never `docs/` or the agent's own config directory.
 Tell the user the path. Durable lessons go in
 `.agents/AGENTS.md` or the global instructions file, never only in chat or agent memory.
+
+## With a task board
+Some repos are bound to a task board that agents write to: cards for work, questions and
+decisions, with claims and environment locks. The board is then the one home for what it holds.
+- Open work, deferred findings and later ideas are cards. So are questions and the user's
+  answers. In the table above, read "todo line" and "questions entry" as a card.
+- Delete `.agents/todo.md` and `.agents/questions.md` once their entries are on the board. Never
+  keep either beside the board as a long form or a mirror: two homes for one fact drift apart.
+- A claim is made on the card. The handoff keeps only what the board does not hold: branches and
+  worktrees, the last gated commit of each, and session names and roles.
+- A lock the board provides for an environment replaces a hand-rolled one for it.
+- Unchanged: behaviour and its reasons live in the requirements documents, in the same commit as
+  the code, and rules live in `.agents/AGENTS.md`. A decision recorded on the board is still
+  written into "Why it is this way" before its card closes.
+- `.agents/AGENTS.md` names the board and says how a fresh checkout binds to it.
 
 ## Cold start
 1. Read the root AGENTS.md read order, then `.agents/handoff.md`.
