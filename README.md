@@ -104,7 +104,7 @@ Most agents do not read `~/.agents/AGENTS.md` automatically, so point each agent
 |---|---|---|
 | Claude Code | `~/.claude/CLAUDE.md` | Add a line containing `@~/.agents/AGENTS.md` |
 | Codex | `~/.codex/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.codex/AGENTS.md` |
-| Antigravity (App and CLI) | `~/.gemini/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/AGENTS.md` (put Antigravity-only notes in `~/.gemini/config/GEMINI.md`) |
+| Antigravity (App and CLI) | `~/.gemini/config/AGENTS.md` or `~/.gemini/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/config/AGENTS.md` (Antigravity reads both locations and combines every rules file it finds, so link one; put Antigravity-only notes in `~/.gemini/config/GEMINI.md`) |
 | Gemini CLI | `~/.gemini/GEMINI.md` | `ln -s ~/.agents/AGENTS.md ~/.gemini/GEMINI.md` (or add `@~/.agents/AGENTS.md`) |
 | OpenCode | `~/.config/opencode/AGENTS.md` | `ln -s ~/.agents/AGENTS.md ~/.config/opencode/AGENTS.md` |
 
