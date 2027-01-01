@@ -64,6 +64,7 @@ At session start, agents read only each skill's `name` and `description` from `S
 | `building-frontends` | Vue, Nuxt, React and Next.js on Bun with Vite and Tailwind CSS v4: components, state, API client, auth, forms, accessibility, naming |
 | [`delegating-to-agents`](.agents/skills/delegating-to-agents/SKILL.md) | Explicit requests such as “Codex review”, “Claude implement this” or “Gemini review with Neon” from any harness. The delegate must use a different model from the caller. |
 | `maintaining-project-records` | Project memory in the repo: handoff, todo, questions, requirements documents with a feature index, README, parallel agent sessions |
+| `plan-changes` | Runs only when you call it: plans a change to an existing codebase so that no affected place is missed, through requirements, features, one helper per check, plan and review. Works with the models your agent already uses |
 | `preparing-changes-for-merge` | From finished change to merge: checking the branch against the skills, fresh-context review, answering findings, commit and PR text |
 | `securing-applications` | Password hashing, injection, authorization, CSRF, CORS, XSS, secrets, security logging, rate limits, uploads, error responses |
 | `using-browsers` | Which browser an agent uses: the built-in one or a real Chrome or Firefox for how a page looks, Blood Browser for fast and parallel flow checks and for reading pages, Playwright with Chromium for automated tests |
